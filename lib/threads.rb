@@ -112,7 +112,7 @@ class Threads
 
   def print(msg)
     if @log.respond_to?(:error)
-      @log.error(msg)
+      @log.error(msg.to_s)
     elsif @log.respond_to?(:puts)
       @log.puts(msg)
     end

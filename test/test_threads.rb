@@ -4,7 +4,9 @@
 # SPDX-License-Identifier: MIT
 
 require 'concurrent'
+require 'logger'
 require 'minitest/autorun'
+require 'stringio'
 require_relative '../lib/threads'
 
 # Threads test.
@@ -45,6 +47,28 @@ class ThreadsTest < Minitest::Test
       end
     end
     assert_equal(3, log.logs.count)
+  end
+
+  def test_logs_exception_backtrace
+    out = StringIO.new
+    assert_raises(StandardError) do
+      Threads.new(1, log: Logger.new(out)).assert do
+        raise(RuntimeError, 'failed thread for testing')
+      end
+    end
+    assert_match(/failed thread for testing.*test_threads\.rb:/m, out.string)
+    refute_includes(out.string, '#<Backtrace:')
+  end
+
+  def test_prints_exception_backtrace
+    out = StringIO.new
+    assert_raises(StandardError) do
+      Threads.new(1, log: out).assert do
+        raise(RuntimeError, 'failed thread for testing')
+      end
+    end
+    assert_includes(out.string, 'failed thread for testing')
+    assert_includes(out.string, 'test_threads.rb:')
   end
 
   def test_initialize_with_invalid_shutdown_timeout
