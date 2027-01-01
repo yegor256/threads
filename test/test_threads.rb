@@ -91,7 +91,7 @@ class ThreadsTest < Minitest::Test
 
   def test_custom_timeout_parameters
     assert_equal(
-      "Can't stop the pool",
+      "Only 0 out of 1 threads completed within the task timeout of 1s",
       assert_raises(StandardError) do
         Threads.new(1, task_timeout: 1, shutdown_timeout: 1).assert do
           sleep(3)
@@ -102,13 +102,25 @@ class ThreadsTest < Minitest::Test
 
   def test_custom_timeout_parameters_for_assert
     assert_equal(
-      "Can't stop the pool",
+      "Only 0 out of 1 threads completed within the task timeout of 1s",
       assert_raises(StandardError) do
         Threads.new(1).assert(shutdown_timeout: 1, task_timeout: 1) do
           sleep(3)
         end
       end.message
     )
+  end
+
+  def test_raises_when_task_timeout_expires
+    # Regression for #217: assert must not return success when
+    # the task deadline expires and the pool shutdown wait
+    # outlives it.
+    error = assert_raises(StandardError) do
+      Threads.new(1, task_timeout: 0.01, shutdown_timeout: 0.5).assert do
+        sleep(0.3)
+      end
+    end
+    assert_match(/threads completed within the task timeout of 0.01s/, error.message)
   end
 
   class FakeLog
