@@ -101,7 +101,14 @@ class Threads
       end
     end
     latch.count_down
-    finish.wait(task_timeout)
+    unless finish.wait(task_timeout)
+      pool.shutdown
+      raise(
+        StandardError,
+        "Only #{done.value} out of #{@total} threads completed within " \
+          "the task timeout of #{task_timeout}s"
+      )
+    end
     pool.shutdown
     raise(StandardError, "Can't stop the pool") unless pool.wait_for_termination(shutdown_timeout)
     return if done.value == @total
